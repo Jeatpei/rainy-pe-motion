@@ -1,39 +1,18 @@
-// 雨天教室體感大作戰｜3 大爆汗 AR 體感遊戲核心引擎 (60fps)
-// 1) 🗡️ 凌空手刀切作業 (slice)
-// 2) ⚡ 開合跳集氣打魔王 (boss_jack)
-// 3) 🏀 深蹲閃躲避球 (squat_dodge)
-
+// 雨天教室體感大作戰｜9 合 1 終極校園 AR 體感遊戲核心引擎 (60fps)
 import { motionAudio } from './sfx.js';
 import { POSE_CONNECTIONS } from './vision.js';
+import { initExtraGameState, updateExtraGame, renderExtraGame } from './extra-games.js';
 
 export const GAME_MODES = [
-  {
-    id: 'slice',
-    emoji: '🗡️',
-    name: '凌空手刀切作業',
-    short: '切作業',
-    desc: '雙手在空中揮舞霓虹光刃，斬爆考卷與三色豆、避開老師炸彈！',
-    duration: 50,
-    tag: '手臂爆汗'
-  },
-  {
-    id: 'boss_jack',
-    emoji: '⚡',
-    name: '開合跳集氣打魔王',
-    short: '開合跳打怪',
-    desc: '標準開合跳發射黃金氣功躲避球，輪番擊倒 3 隻爆笑雨天魔王！',
-    duration: 60,
-    tag: '全身燃脂'
-  },
-  {
-    id: 'squat_dodge',
-    emoji: '🏀',
-    name: '深蹲閃躲避球',
-    short: '深蹲閃球',
-    desc: '高球快深蹲、低球快起跳、側球左右橫移閃避，順便搶金星！',
-    duration: 50,
-    tag: '大腿肌耐力'
-  }
+  { id: 'slice', cat: 'hand', emoji: '🗡️', name: '凌空手刀切作業', short: '切作業', desc: '揮出霓虹雙光刃斬爆考卷與三色豆、避開老師炸彈！', duration: 50, tag: '手臂爆汗' },
+  { id: 'boss_jack', cat: 'cardio', emoji: '⚡', name: '開合跳集氣打魔王', short: '開合跳', desc: '標準開合跳發射黃金氣功球，輪番擊倒 3 隻雨天魔王！', duration: 60, tag: '全身燃脂' },
+  { id: 'squat_dodge', cat: 'cardio', emoji: '🏀', name: '深蹲閃躲避球', short: '深蹲閃球', desc: '高球快深蹲、低球快跳、側球左右閃，順便搶金星！', duration: 50, tag: '大腿肌耐力' },
+  { id: 'boxing', cat: 'hand', emoji: '🥊', name: '節拍拳擊打沙包', short: '節拍拳擊', desc: '免費版健身拳擊！看準縮圈出左右直拳打爆沙包拿 PERFECT！', duration: 50, tag: '拳擊節奏' },
+  { id: 'pose_wall', cat: 'party', emoji: '🧱', name: '人體方塊穿牆擺Pose', short: '穿牆Pose', desc: '日本綜藝搞笑穿牆！舉大字 Y、深蹲鑽洞、左右閃柱、超人舉手！', duration: 55, tag: '伸展爆笑' },
+  { id: 'goalkeeper', cat: 'hand', emoji: '🥅', name: '神級守門員撲球王', short: '守門員', desc: '大螢幕變身足球門！上下左右伸手飛撲四角射門球！', duration: 50, tag: '敏捷反應' },
+  { id: 'sprint', cat: 'cardio', emoji: '🏃', name: '百米原地高抬腿衝刺', short: '百米衝刺', desc: '原地高抬腿狂擺手衝刺 100 公尺，噴火超車 3 位對手！', duration: 45, tag: '心肺爆發' },
+  { id: 'balloon', cat: 'hand', emoji: '🎈', name: '排球拍氣球不落地', short: '拍氣球', desc: '雙手凌空一直拍飛彩色與黃金氣球不落地，低年級也玩瘋！', duration: 50, tag: '手眼協調' },
+  { id: 'red_light', cat: 'party', emoji: '🚦', name: '123木頭人・老師回頭', short: '木頭人', desc: '綠燈狂跑刷分、紅燈老師回頭立刻結冰！支援多人同時站鏡頭前！', duration: 55, tag: '多人團康' }
 ];
 
 export const GRADE_LEVELS = {
@@ -137,7 +116,7 @@ export class RainyMotionArcade {
     this.timeLeft = def.duration;
     this.combo = 0;
     this.bestCombo = 0;
-    this.hearts = this.gameId === 'squat_dodge' ? 4 : 3;
+    this.hearts = ['squat_dodge', 'pose_wall', 'goalkeeper', 'balloon', 'red_light'].includes(this.gameId) ? 4 : 3;
     this.maxHearts = this.hearts;
     this.kcal = 0;
     this.reps = 0;
@@ -165,12 +144,20 @@ export class RainyMotionArcade {
     this.particles = [];
     this.floatTexts = [];
 
+    initExtraGameState(this, this.gameId);
+
     motionAudio.ensure();
     motionAudio.play('whistle');
     const startLines = {
       slice: '凌空手刀切作業，開始！小心別切到炸彈！',
       boss_jack: '開合跳集氣打魔王，雙手舉高開始跳！',
-      squat_dodge: '深蹲閃躲避球，注意高球深蹲、低球起跳！'
+      squat_dodge: '深蹲閃躲避球，注意高球深蹲、低球起跳！',
+      boxing: '節拍拳擊打沙包！看準縮圈出左右拳！',
+      pose_wall: '人體方塊穿牆開始！看準提示擺出動作！',
+      goalkeeper: '神級守門員準備！伸長雙手撲出足球！',
+      sprint: '百米衝刺預備，原地高抬腿狂奔！',
+      balloon: '拍氣球不落地！雙手把氣球通通拍起來！',
+      red_light: '一二三木頭人！綠燈快跑，紅燈千萬別動！'
     };
     motionAudio.speak(startLines[this.gameId] || '開始挑戰！', true);
     this._emitHud();
@@ -238,7 +225,6 @@ export class RainyMotionArcade {
       }
       const dist = Math.hypot(hx - prev.x, hy - prev.y);
       if (dist > 155) {
-        // 光流或手部瞬移過大時斷開重新起筆，絕不跨整個螢幕亂拉長線！
         trail.length = 0;
         trail.push({ x: hx, y: hy, life: 0.18 });
       } else if (dist >= 7) {
@@ -276,9 +262,11 @@ export class RainyMotionArcade {
       return;
     }
 
+    const gr = GRADE_LEVELS[this.grade] || GRADE_LEVELS.mid;
     if (this.gameId === 'slice') this._updateSliceGame(dt, pose);
     else if (this.gameId === 'boss_jack') this._updateBossJackGame(dt, pose);
     else if (this.gameId === 'squat_dodge') this._updateSquatDodgeGame(dt, pose);
+    else updateExtraGame(this, this.gameId, dt, pose, gr);
 
     // 更新共用粒子與飄字
     for (let i = this.particles.length - 1; i >= 0; i -= 1) {
@@ -669,10 +657,11 @@ export class RainyMotionArcade {
     // 2. 繪製 AR 發光骨架（MediaPipe）或 動態虛擬體育小將角色（觸控模式！）
     this._renderPlayerAR(ctx, pose);
 
-    // 3. 繪製各遊戲專屬內容
+    // 3. 繪製各遊戲專屬內容（全部 9 款！）
     if (this.gameId === 'slice') this._renderSliceGame(ctx);
     else if (this.gameId === 'boss_jack') this._renderBossJackGame(ctx, pose);
     else if (this.gameId === 'squat_dodge') this._renderSquatDodgeGame(ctx, pose);
+    else renderExtraGame(this, this.gameId, ctx, pose);
 
     // 4. 雙手光劍軌跡（僅在切作業關卡、有揮動時繪製左手藍刃／右手金刃！）
     if (this.gameId === 'slice') {

@@ -71,16 +71,16 @@
 
           <div class="stage-overlay" id="stage-overlay">
             <div style="font-size:2rem;margin-bottom:4px;">🌧️🏫⚡</div>
-            <h2 style="margin:0;font-size:clamp(1.15rem,2.8vw,1.5rem);color:var(--gold);font-weight:900;">
-              下雨不能出操場？教室直接變身健身環戰場！
+            <h2 style="margin:0;font-size:clamp(1.12rem,2.7vw,1.45rem);color:var(--gold);font-weight:900;">
+              🌧️ 9 合 1 雨天教室體感大作戰（免費版 Switch 健身環！）
             </h2>
-            <p style="margin:5px 0 0;font-size:0.82rem;color:var(--ink-secondary);max-width:480px;">
-              站在鏡頭前 1.5～2 公尺（或直接用手滑大螢幕），全班輪流上台爆汗衝榜！
+            <p style="margin:5px 0 0;font-size:0.82rem;color:var(--ink-secondary);max-width:500px;">
+              站在鏡頭前 1.5～2 公尺（或直接用手滑大螢幕），9 種超嗨體感關卡全班輪流爆汗衝榜！
             </p>
             <div class="guide-grid">
-              <div class="guide-box">🗡️ <strong>凌空手刀切作業</strong><br>左右揮出霓虹雙刃，斬爆考卷避開炸彈！</div>
-              <div class="guide-box">⚡ <strong>開合跳集氣打魔王</strong><br>雙手舉高＋放下＝發射氣功球轟爆雷雨怪！</div>
-              <div class="guide-box">🏀 <strong>深蹲閃躲避球</strong><br>高球快深蹲、低球快跳、側球左右閃！</div>
+              <div class="guide-box">🗡️🥊🥅 <strong>雙手反應類</strong><br>切作業、節拍拳擊、守門員撲球、拍氣球不落地！</div>
+              <div class="guide-box">⚡🏀🏃 <strong>燃脂爆發類</strong><br>開合跳打魔王、深蹲閃躲避球、百米原地高抬腿！</div>
+              <div class="guide-box">🧱🚦 <strong>姿勢＆多人團康</strong><br>人體方塊穿牆擺 Pose、123 木頭人（可多人一起站鏡頭前！）</div>
             </div>
             <div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:center;">
               <button type="button" class="btn btn-gold" id="btn-start-round" style="font-size:1rem;padding:11px 22px;">🏁 開始挑戰！（<span id="start-mode-lbl">切作業</span>）</button>
@@ -91,19 +91,19 @@
 
         <!-- 觸控／鍵盤雙用輔助按鈕（無鏡頭大螢幕也能 100% 暢玩！） -->
         <div class="sim-pad" aria-label="觸控體感輔助操作">
-          <button type="button" class="sim-btn" data-sim-key="ArrowLeft">◀ 左跨步</button>
+          <button type="button" class="sim-btn" data-sim-key="ArrowLeft">◀ 左步／左拳</button>
           <button type="button" class="sim-btn" data-sim-key="SquatBtn" style="border-color:var(--emerald);color:#86EFAC;">⬇️ 按住深蹲</button>
-          <button type="button" class="sim-btn" id="btn-sim-jack" style="border-color:var(--gold);color:var(--gold);">🙌 開合跳／起跳！</button>
-          <button type="button" class="sim-btn" data-sim-key="ArrowRight">右跨步 ▶</button>
+          <button type="button" class="sim-btn" id="btn-sim-jack" style="border-color:var(--gold);color:var(--gold);">🙌 跳／衝刺！</button>
+          <button type="button" class="sim-btn" data-sim-key="ArrowRight">右步／右拳 ▶</button>
         </div>
 
         <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-top:8px;font-size:0.75rem;color:var(--ink-muted);">
-          <span>💡 沒鏡頭也超好玩：直接用手指滑動畫面切作業，按 <code>空白鍵</code> 開合跳、<code>↓</code> 深蹲、<code>←/→</code> 左右閃！</span>
+          <span>💡 沒鏡頭也能玩：滑動螢幕切作業／撲球／拍氣球，按 <code>空白鍵</code> 跳躍衝刺、<code>↓</code> 深蹲、<code>←/→</code> 左右移動出拳！</span>
           <button type="button" class="btn btn-crimson btn-sm" id="btn-stop-round">⏹️ 提前結算</button>
         </div>
       </section>
 
-      <!-- 右欄：教室體感控制台與班級燃脂看板 -->
+      <!-- 右欄：教室體感控制台與 9 合 1 選關台 -->
       <aside class="panel-card" aria-label="教室體感控制台">
         <div class="field" style="margin-bottom:10px;">
           <label for="player-name-input" style="display:block;font-size:0.78rem;font-weight:900;color:var(--sky);margin-bottom:4px;">👥 目前上台選手（全班輪流接力！）</label>
@@ -117,7 +117,13 @@
           <button type="button" class="grade-btn" data-grade="high">⚡ 高年級</button>
         </div>
 
-        <div style="font-size:0.78rem;font-weight:900;color:var(--ink-muted);margin-bottom:6px;">🎮 選擇體感關卡（點卡片立刻切換！）</div>
+        <div style="font-size:0.78rem;font-weight:900;color:var(--ink-muted);margin-bottom:6px;">🎮 9 合 1 體感關卡（點卡片立刻切換！）</div>
+        <div class="cat-tabs" role="tablist" aria-label="遊戲分類">
+          <button type="button" class="cat-btn active" data-cat="all">🌟 全部(9)</button>
+          <button type="button" class="cat-btn" data-cat="hand">🗡️ 雙手(4)</button>
+          <button type="button" class="cat-btn" data-cat="cardio">⚡ 燃脂(3)</button>
+          <button type="button" class="cat-btn" data-cat="party">🧘 團康(2)</button>
+        </div>
         <div class="mode-list" id="mode-list"></div>
 
         <!-- 今日全班爆汗總統計 -->

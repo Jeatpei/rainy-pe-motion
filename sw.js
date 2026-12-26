@@ -1,4 +1,4 @@
-const CACHE_NAME = 'rainy-pe-motion-v2';
+const CACHE_NAME = 'rainy-pe-motion-v3';
 const CORE_ASSETS = [
   './',
   './index.html',
@@ -6,6 +6,7 @@ const CORE_ASSETS = [
   './manifest.json',
   './js/sfx.js',
   './js/vision.js',
+  './js/extra-games.js',
   './js/games.js',
   './js/app.js',
   './icons/icon-192.png',

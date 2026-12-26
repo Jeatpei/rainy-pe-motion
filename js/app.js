@@ -97,6 +97,7 @@ function showToast(msg) {
 
 let selectedGameId = 'slice';
 let selectedGrade = 'mid';
+let selectedCat = 'all';
 
 // =========================================================
 // 初始化三引擎體感追蹤器 ＋ 60fps AR 遊戲引擎
@@ -153,13 +154,16 @@ function renderHud(hud) {
   els.hudRepsVal.textContent = `${hud.reps} 次（${hud.combo}x）`;
   const heartStr = hud.gameId === 'boss_jack'
     ? `💀KO ${hud.bossKOs}`
-    : '❤️'.repeat(Math.max(0, hud.hearts));
+    : (hud.gameId === 'sprint' || hud.gameId === 'boxing')
+      ? `🔥燃脂`
+      : '❤️'.repeat(Math.max(0, hud.hearts));
   els.hudLifeVal.textContent = `${heartStr}・${hud.kcal}kcal`;
 }
 
 function renderModeList() {
   els.modeList.innerHTML = '';
-  GAME_MODES.forEach((m) => {
+  const list = selectedCat === 'all' ? GAME_MODES : GAME_MODES.filter((m) => m.cat === selectedCat);
+  list.forEach((m) => {
     const active = selectedGameId === m.id;
     const btn = document.createElement('button');
     btn.type = 'button';
@@ -167,12 +171,12 @@ function renderModeList() {
     btn.dataset.gameId = m.id;
     btn.innerHTML = `
       <div style="min-width:0;">
-        <div style="display:flex;align-items:center;gap:6px;">
-          <span style="font-size:1.25rem;">${m.emoji}</span>
-          <strong style="font-size:0.94rem;">${m.name}</strong>
+        <div style="display:flex;align-items:center;gap:5px;flex-wrap:wrap;">
+          <span style="font-size:1.15rem;">${m.emoji}</span>
+          <strong style="font-size:0.88rem;">${m.name}</strong>
           <span class="tag-chip">${m.tag}</span>
         </div>
-        <div style="font-size:0.74rem;color:var(--ink-muted);margin-top:3px;">${m.desc}</div>
+        <div style="font-size:0.72rem;color:var(--ink-muted);margin-top:2px;">${m.desc}</div>
       </div>
       <span class="btn btn-sm ${active ? 'btn-gold' : 'btn-sky'}">開玩</span>
     `;
@@ -272,6 +276,15 @@ function bindEvents() {
       selectedGrade = btn.dataset.grade;
       $$('[data-grade]').forEach((b) => b.classList.toggle('active', b === btn));
       showToast(`🎚️ 已切換難度：${GRADE_LEVELS[selectedGrade].label}`);
+    });
+  });
+
+  // 9 合 1 遊戲分類頁籤
+  $$('[data-cat]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      selectedCat = btn.dataset.cat;
+      $$('[data-cat]').forEach((b) => b.classList.toggle('active', b === btn));
+      renderModeList();
     });
   });
 

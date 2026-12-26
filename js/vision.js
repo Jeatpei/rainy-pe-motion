@@ -51,6 +51,8 @@ export class MotionVisionTracker {
       bodyX: 0.5,
       bodyY: 0.45,
       handsUp: false,
+      leftHandHigh: false,
+      rightHandHigh: false,
       squatting: false,
       jumping: false,
       jackJustCompleted: false,
@@ -66,6 +68,7 @@ export class MotionVisionTracker {
       keys: new Set(),
       simJackPulse: 0,
       simJumpPulse: 0,
+      simEnergyPulse: 0,
       pendingSimJack: false
     };
   }
@@ -153,10 +156,11 @@ export class MotionVisionTracker {
     return true;
   }
 
-  // 觸控／鍵盤一鍵觸發開合跳或跳躍（沒鏡頭時超好玩！）
+  // 觸控／鍵盤一鍵觸發開合跳、原地衝刺或跳躍（沒鏡頭時超好玩！）
   triggerSimJack() {
     this.sim.simJackPulse = 0.26;
     this.sim.simJumpPulse = 0.38;
+    this.sim.simEnergyPulse = 0.48;
     this.sim.pendingSimJack = true;
   }
 
@@ -173,6 +177,7 @@ export class MotionVisionTracker {
     if (this.sim.pointerActiveTimer > 0) this.sim.pointerActiveTimer = Math.max(0, this.sim.pointerActiveTimer - dt);
     if (this.sim.simJackPulse > 0) this.sim.simJackPulse = Math.max(0, this.sim.simJackPulse - dt);
     if (this.sim.simJumpPulse > 0) this.sim.simJumpPulse = Math.max(0, this.sim.simJumpPulse - dt);
+    if (this.sim.simEnergyPulse > 0) this.sim.simEnergyPulse = Math.max(0, this.sim.simEnergyPulse - dt);
 
     if (this.pose.hasCamera && this.video.readyState >= 2) {
       if (this.mode === 'mediapipe' && this.poseLandmarker) {
@@ -185,7 +190,7 @@ export class MotionVisionTracker {
     }
 
     // 即使開了鏡頭，也允許老師／學生同時用觸控滑動或鍵盤輔助測試！
-    if (this.pose.hasCamera && (this.sim.pointerDown || this.sim.keys.size > 0 || this.sim.simJackPulse > 0)) {
+    if (this.pose.hasCamera && (this.sim.pointerDown || this.sim.keys.size > 0 || this.sim.simJackPulse > 0 || this.sim.simEnergyPulse > 0)) {
       this._mergeSimOverride(dt);
     }
 
@@ -211,7 +216,6 @@ export class MotionVisionTracker {
       return;
     }
 
-    // 水平鏡像，讓小朋友舉右手就是螢幕右邊！
     const lm = raw.map((pt) => ({ x: 1 - pt.x, y: pt.y, z: pt.z, visibility: pt.visibility ?? 1 }));
     this.pose.landmarks = lm;
 
@@ -231,28 +235,30 @@ export class MotionVisionTracker {
     this.pose.leftHand.y = smooth(prevLY, lw.y, 0.52);
     this.pose.leftHand.vx = (this.pose.leftHand.x - prevLX) / Math.max(0.01, dt);
     this.pose.leftHand.vy = (this.pose.leftHand.y - prevLY) / Math.max(0.01, dt);
-    this.pose.leftHand.active = (lw.visibility ?? 1) > 0.3;
+    this.pose.leftHand.active = (lw.visibility ?? 1) > 0.35;
 
     this.pose.rightHand.x = smooth(prevRX, rw.x, 0.52);
     this.pose.rightHand.y = smooth(prevRY, rw.y, 0.52);
     this.pose.rightHand.vx = (this.pose.rightHand.x - prevRX) / Math.max(0.01, dt);
     this.pose.rightHand.vy = (this.pose.rightHand.y - prevRY) / Math.max(0.01, dt);
-    this.pose.rightHand.active = (rw.visibility ?? 1) > 0.3;
+    this.pose.rightHand.active = (rw.visibility ?? 1) > 0.35;
 
     const shoulderX = (ls.x + rs.x) / 2;
     const shoulderY = (ls.y + rs.y) / 2;
     this.pose.bodyX = smooth(this.pose.bodyX, Math.max(0.08, Math.min(0.92, shoulderX)), 0.38);
     this.pose.bodyY = smooth(this.pose.bodyY, shoulderY, 0.38);
 
-    // 若尚未校正，自動緩慢追蹤站姿高度基準
     if (!this.calibrated && shoulderY > 0.22 && shoulderY < 0.62) {
       this.standShoulderY = smooth(this.standShoulderY, shoulderY, 0.015);
       this.standHeadY = smooth(this.standHeadY, nose.y, 0.015);
     }
 
-    // 雙手舉高過肩／頭（開合跳判定！）
-    const bothUp = lw.y < shoulderY - 0.04 && rw.y < shoulderY - 0.04;
+    const leftHigh = lw.y < shoulderY - 0.03;
+    const rightHigh = rw.y < shoulderY - 0.03;
+    const bothUp = leftHigh && rightHigh;
     const bothDown = lw.y > shoulderY + 0.04 && rw.y > shoulderY + 0.04;
+    this.pose.leftHandHigh = leftHigh;
+    this.pose.rightHandHigh = rightHigh;
     this.pose.handsUp = bothUp;
 
     const t = performance.now();
@@ -264,13 +270,12 @@ export class MotionVisionTracker {
       this.pose.jackJustCompleted = true;
     }
 
-    // 深蹲與起跳判定（相對於校正站高！）
     this.pose.squatting = shoulderY > this.standShoulderY + 0.105 || nose.y > this.standHeadY + 0.13;
     this.pose.jumping = shoulderY < this.standShoulderY - 0.07 || bothUp;
-    this.pose.motionEnergy = Math.min(1, (Math.hypot(this.pose.leftHand.vx, this.pose.leftHand.vy) + Math.hypot(this.pose.rightHand.vx, this.pose.rightHand.vy)) * 0.25);
+    const rawEnergy = (Math.hypot(this.pose.leftHand.vx, this.pose.leftHand.vy) + Math.hypot(this.pose.rightHand.vx, this.pose.rightHand.vy)) * 0.22;
+    this.pose.motionEnergy = smooth(this.pose.motionEnergy, Math.min(1, rawEnergy), 0.35);
   }
 
-  // 離線光流動態偵測（完全不需要網路、CDN 或 AI 模型檔！）
   _updateOpticalFlow(dt) {
     const w = this.optW;
     const h = this.optH;
@@ -345,6 +350,8 @@ export class MotionVisionTracker {
     const t = performance.now();
     const highBurst = topMotion > 18;
     this.pose.handsUp = highBurst;
+    this.pose.leftHandHigh = this.pose.leftHand.active && this.pose.leftHand.y < 0.4;
+    this.pose.rightHandHigh = this.pose.rightHand.active && this.pose.rightHand.y < 0.4;
     if (highBurst && this.jackPhase === 'down') {
       this.jackPhase = 'up';
     } else if (!highBurst && this.jackPhase === 'up' && t - this.lastJackTs > 360) {
@@ -355,7 +362,8 @@ export class MotionVisionTracker {
 
     this.pose.squatting = botMotion > topMotion * 1.8 && botMotion > 12;
     this.pose.jumping = highBurst;
-    this.pose.motionEnergy = Math.min(1, totalMotion / 90);
+    const targetE = Math.min(1, totalMotion / 75);
+    this.pose.motionEnergy += (targetE - this.pose.motionEnergy) * 0.4;
   }
 
   _updateTouchSimulator(dt) {
@@ -376,7 +384,6 @@ export class MotionVisionTracker {
       this.pose.rightHand.x = this.sim.pointerX;
       this.pose.rightHand.y = this.sim.pointerY;
       this.pose.rightHand.active = true;
-      // 雙刃鏡像特效讓滑鼠／觸控切作業也像雙刀流！
       this.pose.leftHand.x = Math.max(0.05, Math.min(0.95, this.sim.pointerX - 0.06));
       this.pose.leftHand.y = Math.max(0.05, Math.min(0.95, this.sim.pointerY + 0.02));
       this.pose.leftHand.active = true;
@@ -396,8 +403,14 @@ export class MotionVisionTracker {
 
     this.pose.squatting = keys.has('ArrowDown') || keys.has('KeyS') || keys.has('SquatBtn');
     this.pose.handsUp = this.sim.simJackPulse > 0 || keys.has('ArrowUp') || keys.has('KeyW');
+    this.pose.leftHandHigh = this.pose.handsUp || (this.pose.leftHand.active && this.pose.leftHand.y < 0.38);
+    this.pose.rightHandHigh = this.pose.handsUp || (this.pose.rightHand.active && this.pose.rightHand.y < 0.38);
     this.pose.jumping = this.sim.simJumpPulse > 0 || keys.has('ArrowUp') || keys.has('KeyW');
     this.pose.bodyY = this.pose.squatting ? 0.68 : this.pose.jumping ? 0.28 : 0.45;
+
+    const handSpd = Math.hypot(this.pose.rightHand.vx, this.pose.rightHand.vy) * 0.25;
+    const simActive = (this.sim.simEnergyPulse > 0 ? 0.92 : 0) + (dx !== 0 ? 0.65 : 0) + Math.min(0.85, handSpd);
+    this.pose.motionEnergy += (Math.min(1, simActive) - this.pose.motionEnergy) * Math.min(1, dt * 10);
   }
 
   _mergeSimOverride(dt) {

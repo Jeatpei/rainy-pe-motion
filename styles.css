@@ -350,10 +350,36 @@ button:focus-visible, input:focus-visible {
   border-color: #FEF08A;
 }
 
+.cat-tabs {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 5px;
+  margin-bottom: 8px;
+}
+
+.cat-btn {
+  padding: 6px 4px;
+  border-radius: 9px;
+  background: var(--surface-inset);
+  border: 1.5px solid var(--border);
+  font-size: 0.72rem;
+  font-weight: 900;
+  color: var(--ink-secondary);
+}
+
+.cat-btn.active {
+  background: var(--sky);
+  color: #082F49;
+  border-color: #BAE6FD;
+}
+
 .mode-list {
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: 7px;
+  max-height: 390px;
+  overflow-y: auto;
+  padding-right: 3px;
 }
 
 .mode-card {
@@ -361,8 +387,8 @@ button:focus-visible, input:focus-visible {
   text-align: left;
   background: var(--surface-inset);
   border: 2px solid var(--border);
-  border-radius: 14px;
-  padding: 10px 11px;
+  border-radius: 13px;
+  padding: 8px 10px;
   display: flex;
   align-items: center;
   justify-content: space-between;
