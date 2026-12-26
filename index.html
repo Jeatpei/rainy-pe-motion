@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-TW">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>雨天教室體感大作戰｜免費版校園 Switch 健身環</title>
+  <meta name="description" content="零硬體教室鏡頭體感大作戰！凌空手刀切作業 × 開合跳集氣打魔王 × 深蹲閃躲避球 × 全班接力爆汗排行榜！" />
+  <meta name="theme-color" content="#090F1E" />
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="icon" type="image/png" href="./icons/icon-192.png" />
+  <link rel="apple-touch-icon" href="./icons/icon-192.png" />
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- 頂部教室大螢幕工具列 -->
+    <header class="topbar">
+      <div class="brand">
+        <img src="./icons/icon-192.png" alt="雨天體感大作戰圖示" class="brand-icon" />
+        <div class="brand-text">
+          <h1>雨天教室體感大作戰（免費版 Switch 健身環！）</h1>
+          <p class="brand-sub">零硬體前鏡頭 AI 全身骨架＋離線光流備援｜影像 100% 本機運算不錄影不上傳</p>
+        </div>
+      </div>
+      <div class="top-actions">
+        <button type="button" class="btn btn-emerald btn-sm" id="btn-toggle-cam">🎥 開啟鏡頭體感</button>
+        <button type="button" class="btn btn-sky btn-sm" id="btn-calibrate">📏 <span class="hide-sm">1秒身高校正</span></button>
+        <button type="button" class="btn btn-gold btn-sm" id="btn-open-lb">🏆 <span class="hide-sm">全班接力榜</span></button>
+        <button type="button" class="btn btn-sm" id="btn-toggle-audio" aria-label="切換音效與語音教練">🔊</button>
+      </div>
+    </header>
+
+    <!-- 隱藏鏡頭影格來源（畫面繪製於 AR 畫布並自動左右鏡像） -->
+    <video id="cam-video" playsinline muted hidden></video>
+
+    <main class="classroom-layout">
+      <!-- 左欄：巨型教室 AR 體感舞台 -->
+      <section class="panel-card">
+        <div class="vision-bar">
+          <div>
+            <span class="vision-dot" id="vision-dot"></span>
+            <span id="vision-status-lbl">👆 大螢幕觸控／鍵盤模式（點右上「🎥 開啟鏡頭體感」立即站起來揮手玩！）</span>
+          </div>
+          <span style="color:var(--emerald);font-size:0.72rem;">🔒 本機運算・絕不錄影</span>
+        </div>
+
+        <!-- 超大高對比 HUD（教室最後一排也看得超清楚！） -->
+        <div class="hud-grid">
+          <div class="hud-pill">
+            <span class="hud-lbl" id="hud-game-lbl">🗡️ 凌空手刀切作業</span>
+            <span class="hud-val" id="hud-time-val" style="color:var(--gold);">倒數 50s</span>
+          </div>
+          <div class="hud-pill">
+            <span class="hud-lbl">⭐ 本輪分數</span>
+            <span class="hud-val" id="hud-score-val" style="color:var(--sky);">0 分</span>
+          </div>
+          <div class="hud-pill">
+            <span class="hud-lbl">🔥 動作數／連擊</span>
+            <span class="hud-val" id="hud-reps-val" style="color:var(--emerald);">0 次（0x）</span>
+          </div>
+          <div class="hud-pill">
+            <span class="hud-lbl">❤️ 生命／爆汗熱量</span>
+            <span class="hud-val" id="hud-life-val" style="color:#FB7185;">❤️❤️❤️・0.0kcal</span>
+          </div>
+        </div>
+
+        <!-- 60fps AR 體感畫布舞台 -->
+        <div class="ar-stage">
+          <canvas id="ar-canvas" aria-label="雨天教室體感大作戰 AR 舞台"></canvas>
+
+          <div class="stage-overlay" id="stage-overlay">
+            <div style="font-size:2rem;margin-bottom:4px;">🌧️🏫⚡</div>
+            <h2 style="margin:0;font-size:clamp(1.15rem,2.8vw,1.5rem);color:var(--gold);font-weight:900;">
+              下雨不能出操場？教室直接變身健身環戰場！
+            </h2>
+            <p style="margin:5px 0 0;font-size:0.82rem;color:var(--ink-secondary);max-width:480px;">
+              站在鏡頭前 1.5～2 公尺（或直接用手滑大螢幕），全班輪流上台爆汗衝榜！
+            </p>
+            <div class="guide-grid">
+              <div class="guide-box">🗡️ <strong>凌空手刀切作業</strong><br>左右揮出霓虹雙刃，斬爆考卷避開炸彈！</div>
+              <div class="guide-box">⚡ <strong>開合跳集氣打魔王</strong><br>雙手舉高＋放下＝發射氣功球轟爆雷雨怪！</div>
+              <div class="guide-box">🏀 <strong>深蹲閃躲避球</strong><br>高球快深蹲、低球快跳、側球左右閃！</div>
+            </div>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:center;">
+              <button type="button" class="btn btn-gold" id="btn-start-round" style="font-size:1rem;padding:11px 22px;">🏁 開始挑戰！（<span id="start-mode-lbl">切作業</span>）</button>
+              <button type="button" class="btn btn-emerald" id="btn-overlay-cam">🎥 先開前鏡頭體感！</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- 觸控／鍵盤雙用輔助按鈕（無鏡頭大螢幕也能 100% 暢玩！） -->
+        <div class="sim-pad" aria-label="觸控體感輔助操作">
+          <button type="button" class="sim-btn" data-sim-key="ArrowLeft">◀ 左跨步</button>
+          <button type="button" class="sim-btn" data-sim-key="SquatBtn" style="border-color:var(--emerald);color:#86EFAC;">⬇️ 按住深蹲</button>
+          <button type="button" class="sim-btn" id="btn-sim-jack" style="border-color:var(--gold);color:var(--gold);">🙌 開合跳／起跳！</button>
+          <button type="button" class="sim-btn" data-sim-key="ArrowRight">右跨步 ▶</button>
+        </div>
+
+        <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-top:8px;font-size:0.75rem;color:var(--ink-muted);">
+          <span>💡 沒鏡頭也超好玩：直接用手指滑動畫面切作業，按 <code>空白鍵</code> 開合跳、<code>↓</code> 深蹲、<code>←/→</code> 左右閃！</span>
+          <button type="button" class="btn btn-crimson btn-sm" id="btn-stop-round">⏹️ 提前結算</button>
+        </div>
+      </section>
+
+      <!-- 右欄：教室體感控制台與班級燃脂看板 -->
+      <aside class="panel-card" aria-label="教室體感控制台">
+        <div class="field" style="margin-bottom:10px;">
+          <label for="player-name-input" style="display:block;font-size:0.78rem;font-weight:900;color:var(--sky);margin-bottom:4px;">👥 目前上台選手（全班輪流接力！）</label>
+          <input type="text" id="player-name-input" maxlength="16" placeholder="輸入組別／座號（例：第 1 組、503 小宇）" />
+        </div>
+
+        <div style="font-size:0.78rem;font-weight:900;color:var(--ink-muted);">🎚️ 選擇年級體能強度</div>
+        <div class="grade-row" role="group" aria-label="年級難度">
+          <button type="button" class="grade-btn" data-grade="low">🌱 低年級</button>
+          <button type="button" class="grade-btn active" data-grade="mid">🔥 中年級</button>
+          <button type="button" class="grade-btn" data-grade="high">⚡ 高年級</button>
+        </div>
+
+        <div style="font-size:0.78rem;font-weight:900;color:var(--ink-muted);margin-bottom:6px;">🎮 選擇體感關卡（點卡片立刻切換！）</div>
+        <div class="mode-list" id="mode-list"></div>
+
+        <!-- 今日全班爆汗總統計 -->
+        <div class="class-stats">
+          <div>
+            <div style="font-size:0.7rem;color:var(--ink-muted);font-weight:800;">🔥 全班累計爆汗</div>
+            <div id="stat-total-kcal" style="font-family:var(--font-num);font-size:1.15rem;font-weight:900;color:var(--gold);">0.0 kcal</div>
+          </div>
+          <div>
+            <div style="font-size:0.7rem;color:var(--ink-muted);font-weight:800;">💪 全班累計動作</div>
+            <div id="stat-total-reps" style="font-family:var(--font-num);font-size:1.15rem;font-weight:900;color:var(--emerald);">0 次</div>
+          </div>
+        </div>
+      </aside>
+    </main>
+  </div>
+
+  <!-- 🏆 全班體感接力排行榜彈窗 -->
+  <div class="modal-backdrop" id="lb-modal" role="dialog" aria-modal="true" aria-labelledby="lb-title">
+    <div class="modal-card">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
+        <h3 id="lb-title" style="margin:0;font-size:1.15rem;">🏆 雨天教室・全班體感接力英雄榜</h3>
+        <button type="button" class="btn btn-sm" id="btn-close-lb">✕ 關閉</button>
+      </div>
+      <p style="margin:6px 0 0;font-size:0.78rem;color:var(--ink-muted);">紀錄存在本機瀏覽器，每堂雨天體育課全班輪流上台比誰最爆汗、得分最高！</p>
+      <table class="lb-table">
+        <thead>
+          <tr><th>名次</th><th>選手／組別</th><th>挑戰關卡</th><th>動作／熱量</th><th>總分</th></tr>
+        </thead>
+        <tbody id="lb-tbody"></tbody>
+      </table>
+      <div style="margin-top:12px;text-align:right;">
+        <button type="button" class="btn btn-crimson btn-sm" id="btn-clear-lb">🗑️ 清空今日榜單（換下一班）</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 🎉 單輪結算＆換下一位同學接力彈窗 -->
+  <div class="modal-backdrop" id="result-modal" role="dialog" aria-modal="true" aria-labelledby="res-title">
+    <div class="modal-card" style="text-align:center;">
+      <div style="font-size:2.6rem;">🏆💦</div>
+      <h3 id="res-title" style="margin:4px 0 6px;font-size:1.3rem;color:var(--gold);">爆汗挑戰完成！！</h3>
+      <p id="res-summary" style="margin:0 0 14px;font-size:0.92rem;font-weight:800;color:var(--ink-secondary);"></p>
+
+      <div style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap;">
+        <button type="button" class="btn btn-gold" id="btn-res-again">🔄 同關卡再戰一輪！</button>
+        <button type="button" class="btn btn-sky" id="btn-res-next-game">🎮 換玩下一款體感！</button>
+        <button type="button" class="btn btn-emerald" id="btn-res-lb">🏆 看全班排行</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script type="module" src="./js/app.js"></script>
+</body>
+</html>

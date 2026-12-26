@@ -1,0 +1,24 @@
+{
+  "name": "雨天教室體感大作戰｜免費版校園 Switch 健身環",
+  "short_name": "雨天體感戰",
+  "description": "零硬體教室鏡頭體感遊戲！凌空手刀切作業 × 開合跳集氣打魔王 × 深蹲閃躲避球 × 全班接力爆汗排行榜！",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#0B1120",
+  "theme_color": "#0B1120",
+  "orientation": "any",
+  "icons": [
+    {
+      "src": "./icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "./icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}
