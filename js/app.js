@@ -49,6 +49,7 @@ const els = {
   btnToggleCam: $('#btn-toggle-cam'),
   btnOverlayCam: $('#btn-overlay-cam'),
   btnCalibrate: $('#btn-calibrate'),
+  btnToggleSkel: $('#btn-toggle-skel'),
   btnOpenLb: $('#btn-open-lb'),
   btnToggleAudio: $('#btn-toggle-audio'),
 
@@ -239,6 +240,12 @@ function bindEvents() {
     vision.calibrateStanding();
     motionAudio.play('dodge_ok');
     showToast('📏 身高校正完成！深蹲與開合跳基準線已為這位同學量身鎖定！');
+  });
+
+  els.btnToggleSkel.addEventListener('click', () => {
+    arcade.showSkeleton = !arcade.showSkeleton;
+    els.btnToggleSkel.innerHTML = `🦴 <span class="hide-sm">骨架線：${arcade.showSkeleton ? '開' : '關'}</span>`;
+    showToast(arcade.showSkeleton ? '🦴 已開啟 AR 發光骨架線（僅顯示畫面內高準度關節）' : '✨ 已切換為潔淨實景模式（鏡頭畫面無雜亂線條！）');
   });
 
   els.btnStartRound.addEventListener('click', startCurrentGame);

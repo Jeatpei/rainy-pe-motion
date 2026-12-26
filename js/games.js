@@ -83,7 +83,8 @@ export class RainyMotionArcade {
     this.screenShake = 0;
     this.hitFlash = 0;
 
-    // 雙手光劍軌跡
+    // 雙手光劍軌跡與潔淨實景開關（預設關閉雜亂骨架線，鏡頭畫面超乾淨！）
+    this.showSkeleton = false;
     this.leftTrail = [];
     this.rightTrail = [];
 
@@ -224,19 +225,36 @@ export class RainyMotionArcade {
       if (rd.y > CANVAS_H) { rd.y = -20; rd.x = Math.random() * (CANVAS_W + 80); }
     }
 
-    // 持續記錄雙手光刃軌跡（即使還沒按開始也能在大螢幕上揮出炫炮光劍試玩！）
-    if (pose.leftHand.active) {
-      this.leftTrail.push({ x: pose.leftHand.x * CANVAS_W, y: pose.leftHand.y * CANVAS_H, life: 0.22 });
-    }
-    if (pose.rightHand.active) {
-      this.rightTrail.push({ x: pose.rightHand.x * CANVAS_W, y: pose.rightHand.y * CANVAS_H, life: 0.22 });
-    }
+    // 只在「🗡️ 凌空手刀切作業」關卡、且手真的有在揮動時才畫出雙刃光劍軌跡（徹底消除待機亂線！）
+    const allowTrails = this.gameId === 'slice' && this.state === 'playing';
+    const pushTrail = (trail, hand) => {
+      if (!allowTrails || !hand.active) return;
+      const hx = hand.x * CANVAS_W;
+      const hy = hand.y * CANVAS_H;
+      const prev = trail[trail.length - 1];
+      if (!prev) {
+        trail.push({ x: hx, y: hy, life: 0.18 });
+        return;
+      }
+      const dist = Math.hypot(hx - prev.x, hy - prev.y);
+      if (dist > 155) {
+        // 光流或手部瞬移過大時斷開重新起筆，絕不跨整個螢幕亂拉長線！
+        trail.length = 0;
+        trail.push({ x: hx, y: hy, life: 0.18 });
+      } else if (dist >= 7) {
+        trail.push({ x: hx, y: hy, life: 0.18 });
+      }
+    };
+
+    pushTrail(this.leftTrail, pose.leftHand);
+    pushTrail(this.rightTrail, pose.rightHand);
+
     for (const tr of [this.leftTrail, this.rightTrail]) {
       for (let i = tr.length - 1; i >= 0; i -= 1) {
         tr[i].life -= dt;
         if (tr[i].life <= 0) tr.splice(i, 1);
       }
-      if (tr.length > 14) tr.splice(0, tr.length - 14);
+      if (tr.length > 10) tr.splice(0, tr.length - 10);
     }
   }
 
@@ -656,9 +674,11 @@ export class RainyMotionArcade {
     else if (this.gameId === 'boss_jack') this._renderBossJackGame(ctx, pose);
     else if (this.gameId === 'squat_dodge') this._renderSquatDodgeGame(ctx, pose);
 
-    // 4. 雙手光劍軌跡（左手電光藍刃、右手黃金刃！）
-    this._renderKatanaTrail(ctx, this.leftTrail, '#38BDF8', '#E0F2FE');
-    this._renderKatanaTrail(ctx, this.rightTrail, '#FACC15', '#FEF9C3');
+    // 4. 雙手光劍軌跡（僅在切作業關卡、有揮動時繪製左手藍刃／右手金刃！）
+    if (this.gameId === 'slice') {
+      this._renderKatanaTrail(ctx, this.leftTrail, '#38BDF8', '#E0F2FE');
+      this._renderKatanaTrail(ctx, this.rightTrail, '#FACC15', '#FEF9C3');
+    }
 
     // 5. 共用粒子與飄字
     for (const p of this.particles) {
@@ -694,33 +714,45 @@ export class RainyMotionArcade {
   }
 
   _renderPlayerAR(ctx, pose) {
-    if (pose.landmarks) {
-      // 炫炮 AR 霓虹骨骼線！
-      const lm = pose.landmarks;
-      ctx.save();
-      ctx.strokeStyle = pose.squatting ? '#4ADE80' : pose.handsUp ? '#FACC15' : '#38BDF8';
-      ctx.lineWidth = 5;
-      ctx.lineCap = 'round';
-      for (const [a, b] of POSE_CONNECTIONS) {
-        if (!lm[a] || !lm[b]) continue;
-        ctx.beginPath();
-        ctx.moveTo(lm[a].x * CANVAS_W, lm[a].y * CANVAS_H);
-        ctx.lineTo(lm[b].x * CANVAS_W, lm[b].y * CANVAS_H);
-        ctx.stroke();
+    // 開啟真人鏡頭時：保持畫面超潔淨！絕不疊畫火柴人，也不亂拉畫面外關節的線條！
+    if (pose.hasCamera) {
+      const inFrame = (pt) => pt && (pt.visibility ?? 1) > 0.55 && pt.x > 0.01 && pt.x < 0.99 && pt.y > 0.01 && pt.y < 0.99;
+
+      if (pose.landmarks) {
+        const lm = pose.landmarks;
+        // 只有老師主動點開「🦴 骨架線：開」時才繪製，且嚴格過濾出鏡／低信心關節！
+        if (this.showSkeleton) {
+          ctx.save();
+          ctx.strokeStyle = pose.squatting ? '#4ADE80' : pose.handsUp ? '#FACC15' : 'rgba(56, 189, 248, 0.85)';
+          ctx.lineWidth = 4;
+          ctx.lineCap = 'round';
+          for (const [a, b] of POSE_CONNECTIONS) {
+            if (!inFrame(lm[a]) || !inFrame(lm[b])) continue;
+            ctx.beginPath();
+            ctx.moveTo(lm[a].x * CANVAS_W, lm[a].y * CANVAS_H);
+            ctx.lineTo(lm[b].x * CANVAS_W, lm[b].y * CANVAS_H);
+            ctx.stroke();
+          }
+          ctx.restore();
+        }
+        // 只在雙手腕部畫超乾淨的發光能量環（方便切作業與舉手對位！）
+        [lm[15], lm[16]].forEach((hand, i) => {
+          if (!inFrame(hand)) return;
+          ctx.save();
+          ctx.beginPath();
+          ctx.arc(hand.x * CANVAS_W, hand.y * CANVAS_H, 14, 0, Math.PI * 2);
+          ctx.fillStyle = i === 0 ? 'rgba(56, 189, 248, 0.35)' : 'rgba(250, 204, 21, 0.35)';
+          ctx.fill();
+          ctx.lineWidth = 3;
+          ctx.strokeStyle = i === 0 ? '#38BDF8' : '#FACC15';
+          ctx.stroke();
+          ctx.restore();
+        });
       }
-      // 雙手光劍能量球
-      [lm[15], lm[16]].forEach((hand, i) => {
-        if (!hand) return;
-        ctx.beginPath();
-        ctx.arc(hand.x * CANVAS_W, hand.y * CANVAS_H, 13, 0, Math.PI * 2);
-        ctx.fillStyle = i === 0 ? '#38BDF8' : '#FACC15';
-        ctx.fill();
-      });
-      ctx.restore();
       return;
     }
 
-    // 無骨架時繪製可愛動態體感小將剪影（深蹲會蹲低、開合跳雙手高舉、移動左右走！）
+    // 未開鏡頭（觸控／鍵盤模式）才繪製可愛動態體感小將角色！
     const cx = pose.bodyX * CANVAS_W;
     const baseY = CANVAS_H - 54;
     const jumpOff = pose.jumping ? 34 : 0;
@@ -733,7 +765,6 @@ export class RainyMotionArcade {
     ctx.strokeStyle = pose.squatting ? '#4ADE80' : pose.handsUp ? '#FACC15' : '#38BDF8';
     ctx.lineWidth = 8;
     ctx.lineCap = 'round';
-    // 身體與雙腳
     ctx.beginPath();
     ctx.moveTo(cx, bodyTop);
     ctx.lineTo(cx, hipY);
@@ -742,7 +773,6 @@ export class RainyMotionArcade {
     ctx.lineTo(cx - legSpread, baseY - jumpOff * 0.6);
     ctx.moveTo(cx, hipY);
     ctx.lineTo(cx + legSpread, baseY - jumpOff * 0.6);
-    // 雙手（舉高或展開）
     const handY = pose.handsUp ? headY - 22 : bodyTop + 26;
     const handSpread = pose.handsUp ? 44 : 38;
     ctx.moveTo(cx, bodyTop + 10);
@@ -751,7 +781,6 @@ export class RainyMotionArcade {
     ctx.lineTo(cx + handSpread, handY);
     ctx.stroke();
 
-    // 頭與笑臉運動帽
     ctx.beginPath();
     ctx.arc(cx, headY, 20, 0, Math.PI * 2);
     ctx.fillStyle = '#FFD6A5';
@@ -767,15 +796,17 @@ export class RainyMotionArcade {
     ctx.lineCap = 'round';
     ctx.lineJoin = 'round';
     for (let i = 1; i < trail.length; i += 1) {
+      const d = Math.hypot(trail[i].x - trail[i - 1].x, trail[i].y - trail[i - 1].y);
+      if (d > 155) continue;
       const ratio = i / trail.length;
       ctx.beginPath();
       ctx.moveTo(trail[i - 1].x, trail[i - 1].y);
       ctx.lineTo(trail[i].x, trail[i].y);
       ctx.strokeStyle = outerCol;
-      ctx.lineWidth = 4 + ratio * 12;
+      ctx.lineWidth = 3 + ratio * 10;
       ctx.stroke();
       ctx.strokeStyle = innerCol;
-      ctx.lineWidth = 2 + ratio * 5;
+      ctx.lineWidth = 1.5 + ratio * 4;
       ctx.stroke();
     }
     ctx.restore();

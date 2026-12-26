@@ -298,7 +298,7 @@ export class MotionVisionTracker {
     for (let y = 0; y < h; y += 1) {
       for (let x = 0; x < w; x += 1) {
         const diff = Math.abs(gray[y * w + x] - this.prevGray[y * w + x]);
-        if (diff > 24) {
+        if (diff > 32) {
           totalMotion += 1;
           if (y < h * 0.42) topMotion += 1;
           if (y > h * 0.58) botMotion += 1;
@@ -317,16 +317,16 @@ export class MotionVisionTracker {
     const prevRX = this.pose.rightHand.x;
     const prevRY = this.pose.rightHand.y;
 
-    if (cntL >= 4) {
-      this.pose.leftHand.x += (sumLX / cntL - prevLX) * 0.55;
-      this.pose.leftHand.y += (sumLY / cntL - prevLY) * 0.55;
+    if (cntL >= 8) {
+      this.pose.leftHand.x += (sumLX / cntL - prevLX) * 0.48;
+      this.pose.leftHand.y += (sumLY / cntL - prevLY) * 0.48;
       this.pose.leftHand.active = true;
     } else {
       this.pose.leftHand.active = false;
     }
-    if (cntR >= 4) {
-      this.pose.rightHand.x += (sumRX / cntR - prevRX) * 0.55;
-      this.pose.rightHand.y += (sumRY / cntR - prevRY) * 0.55;
+    if (cntR >= 8) {
+      this.pose.rightHand.x += (sumRX / cntR - prevRX) * 0.48;
+      this.pose.rightHand.y += (sumRY / cntR - prevRY) * 0.48;
       this.pose.rightHand.active = true;
     } else {
       this.pose.rightHand.active = false;

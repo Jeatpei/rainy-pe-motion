@@ -1,4 +1,4 @@
-const CACHE_NAME = 'rainy-pe-motion-v1';
+const CACHE_NAME = 'rainy-pe-motion-v2';
 const CORE_ASSETS = [
   './',
   './index.html',
